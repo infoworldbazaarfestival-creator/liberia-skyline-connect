@@ -10,33 +10,54 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PaymentIdRouteImport } from './routes/payment/$id'
+import { Route as ApiPublicOrangeMoneyNotifyRouteImport } from './routes/api/public/orange-money/notify'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PaymentIdRoute = PaymentIdRouteImport.update({
+  id: '/payment/$id',
+  path: '/payment/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicOrangeMoneyNotifyRoute =
+  ApiPublicOrangeMoneyNotifyRouteImport.update({
+    id: '/api/public/orange-money/notify',
+    path: '/api/public/orange-money/notify',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/payment/$id': typeof PaymentIdRoute
+  '/api/public/orange-money/notify': typeof ApiPublicOrangeMoneyNotifyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/payment/$id': typeof PaymentIdRoute
+  '/api/public/orange-money/notify': typeof ApiPublicOrangeMoneyNotifyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/payment/$id': typeof PaymentIdRoute
+  '/api/public/orange-money/notify': typeof ApiPublicOrangeMoneyNotifyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/payment/$id' | '/api/public/orange-money/notify'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/payment/$id' | '/api/public/orange-money/notify'
+  id: '__root__' | '/' | '/payment/$id' | '/api/public/orange-money/notify'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  PaymentIdRoute: typeof PaymentIdRoute
+  ApiPublicOrangeMoneyNotifyRoute: typeof ApiPublicOrangeMoneyNotifyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +69,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/payment/$id': {
+      id: '/payment/$id'
+      path: '/payment/$id'
+      fullPath: '/payment/$id'
+      preLoaderRoute: typeof PaymentIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/orange-money/notify': {
+      id: '/api/public/orange-money/notify'
+      path: '/api/public/orange-money/notify'
+      fullPath: '/api/public/orange-money/notify'
+      preLoaderRoute: typeof ApiPublicOrangeMoneyNotifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  PaymentIdRoute: PaymentIdRoute,
+  ApiPublicOrangeMoneyNotifyRoute: ApiPublicOrangeMoneyNotifyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

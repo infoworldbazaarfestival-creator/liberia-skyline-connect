@@ -1,4 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useMutation } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { PLANS, priceLabel, isOrangeNumber, type Plan } from "@/lib/plans";
+import { startPayment } from "@/lib/payments.functions";
 import { useState } from "react";
 import { ArrowRight, Check, ShieldCheck, Satellite, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -30,45 +34,23 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type Plan = {
-  tag: string;
-  data: string;
-  days: number;
-  price: string;
-  highlight?: "trial" | "popular";
-  perks: string[];
-};
-
-const PLANS: Plan[] = [
-  { tag: "New users only", data: "2.5GB Data", days: 2, price: "Free trial", highlight: "trial", perks: ["One-time trial per number", "Text, browse and chat", "No payment needed"] },
-  { tag: "Light users", data: "15GB Data", days: 7, price: "LRD 70", perks: ["Messaging and social media", "Light browsing", "Works anywhere under the sky"] },
-  { tag: "Balanced", data: "35GB Data", days: 14, price: "LRD 250", perks: ["Video calls and streaming", "Great for two weeks", "Satellite-to-cell coverage"] },
-  { tag: "Heavy use", data: "50GB Data", days: 21, price: "LRD 300", perks: ["HD streaming", "Large downloads", "Best value per GB"] },
-  { tag: "Most popular", data: "Monthly Unlimited", days: 30, price: "LRD 500", highlight: "popular", perks: ["Unlimited data for 30 days", "Fair use policy applies", "Our most chosen plan"] },
-  { tag: "5G Coverage", data: "5G Monthly Unlimited", days: 30, price: "LRD 700", perks: ["5G speeds where available", "Unlimited data for 30 days", "Priority network access"] },
-];
-
 function Index() {
   const [selected, setSelected] = useState<Plan | null>(null);
   const [phone, setPhone] = useState("");
-  const [paying, setPaying] = useState(false);
-
-  const valid = /^0?(77|55)\d{7}$/.test(phone.replace(/\s/g, ""));
-
-  const pay = () => {
-    if (!selected) return;
-    setPaying(true);
-    setTimeout(() => {
-      setPaying(false);
-      setSelected(null);
-      setPhone("");
-      toast.success(
-        selected.price === "Free trial"
-          ? "Your free trial is being activated."
-          : "Redirecting to Orange Money to approve payment…",
-      );
-    }, 1200);
-  };
+  const navigate = useNavigate();
+  const start = useServerFn(startPayment);
+  const valid = isOrangeNumber(phone);
+  const mutation = useMutation({
+    mutationFn: start,
+    onSuccess: (r) => {
+      if ("error" in r) return void toast.error(r.error);
+      if (r.redirectUrl) window.location.href = r.redirectUrl;
+      else void navigate({ to: "/payment/$id", params: { id: r.paymentId } });
+    },
+    onError: () => toast.error("Something went wrong. Please try again."),
+  });
+  const paying = mutation.isPending;
+  const pay = () => selected && mutation.mutate({ data: { planId: selected.id, phone } });
 
   return (
     <div
@@ -109,7 +91,7 @@ function Index() {
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {PLANS.map((p) => (
             <button
-              key={p.data}
+              key={p.id}
               type="button"
               onClick={() => setSelected(p)}
               className={`group relative flex aspect-[7/5] flex-col justify-between overflow-hidden rounded-2xl border bg-cover bg-center p-6 text-left shadow-lg transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-brand ${
@@ -131,7 +113,7 @@ function Index() {
               <span className="relative text-space-foreground">
                 <span className="block text-lg font-bold">{p.data}</span>
                 <span className="block text-xs text-space-foreground/75">{p.days}-Days Plan</span>
-                <span className="mt-2 block text-2xl font-extrabold">{p.price}</span>
+                <span className="mt-2 block text-2xl font-extrabold">{priceLabel(p.amount)}</span>
                 <span className="mt-2 inline-flex items-center gap-1 text-sm font-semibold">
                   View details <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </span>
@@ -160,7 +142,7 @@ function Index() {
                   <Satellite className="h-5 w-5 text-brand" /> {selected.data}
                 </DialogTitle>
                 <DialogDescription>
-                  {selected.days}-Days Plan · <span className="font-semibold text-foreground">{selected.price}</span>
+                  {selected.days}-Days Plan · <span className="font-semibold text-foreground">{priceLabel(selected.amount)}</span>
                 </DialogDescription>
               </DialogHeader>
               <ul className="space-y-2">
@@ -189,7 +171,7 @@ function Index() {
                 className="w-full bg-brand text-brand-foreground hover:bg-brand/90"
               >
                 {paying && <Loader2 className="h-4 w-4 animate-spin" />}
-                {selected.price === "Free trial" ? "Activate free trial" : `Pay ${selected.price} with Orange Money`}
+                {selected.amount === 0 ? "Activate free trial" : `Pay ${priceLabel(selected.amount)} with Orange Money`}
               </Button>
               <p className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
                 <ShieldCheck className="h-3.5 w-3.5" /> Secure payment — we never see your PIN

@@ -1,0 +1,50 @@
+import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
+import { z } from "zod";
+import { PLANS, isOrangeNumber, normalizePhone } from "./plans";
+
+export const startPayment = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ planId: z.string(), phone: z.string().refine(isOrangeNumber, "Invalid Orange number") }).parse(d))
+  .handler(async ({ data }) => {
+    const plan = PLANS.find((p) => p.id === data.planId);
+    if (!plan) throw new Error("Unknown plan");
+    const phone = normalizePhone(data.phone);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    if (plan.amount === 0) {
+      const { count } = await supabaseAdmin.from("payments").select("id", { count: "exact", head: true }).eq("phone", phone).eq("amount", 0);
+      if ((count ?? 0) > 0) return { error: "This number has already used its free trial." as const };
+      const { data: row, error } = await supabaseAdmin.from("payments").insert({ plan_id: plan.id, plan_name: plan.data, amount: 0, currency: "LRD", phone, status: "SUCCESS" }).select("id").single();
+      if (error) throw new Error("Could not activate trial");
+      return { paymentId: row.id, redirectUrl: null };
+    }
+
+    const { createWebPayment, orangeCurrency } = await import("./orange.server");
+    const { data: row, error } = await supabaseAdmin.from("payments").insert({ plan_id: plan.id, plan_name: plan.data, amount: plan.amount, currency: orangeCurrency(), phone }).select("id").single();
+    if (error) throw new Error("Could not create payment");
+    const origin = new URL(getRequest().url).origin;
+    try {
+      const op = await createWebPayment({
+        orderId: row.id,
+        amount: plan.amount,
+        reference: `Starlink ${plan.data}`.slice(0, 30),
+        returnUrl: `${origin}/payment/${row.id}`,
+        cancelUrl: `${origin}/payment/${row.id}`,
+        notifUrl: `${origin}/api/public/orange-money/notify?id=${row.id}`,
+      });
+      await supabaseAdmin.from("payments").update({ status: "PENDING", pay_token: op.payToken, notif_token: op.notifToken }).eq("id", row.id);
+      return { paymentId: row.id, redirectUrl: op.paymentUrl };
+    } catch {
+      await supabaseAdmin.from("payments").update({ status: "FAILED" }).eq("id", row.id);
+      return { error: "Orange Money is unavailable right now. Please try again." as const };
+    }
+  });
+
+export const getPaymentStatus = createServerFn({ method: "GET" })
+  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    const { verifyPayment } = await import("./payments.server");
+    const p = await verifyPayment(data.id);
+    if (!p) return null;
+    return { id: p.id, planName: p.plan_name, amount: p.amount, currency: p.currency, status: p.status, txnId: p.txn_id, phoneLast4: p.phone.slice(-4), updatedAt: p.updated_at };
+  });
