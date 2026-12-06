@@ -32,3 +32,4 @@ use the editor.
 ## Payments
 - Orange Money status is trusted only from Orange's transactionstatus API (src/lib/orange.server.ts); webhook bodies just trigger a re-check after notif_token match. Why: notification payloads can be forged.
 - The payments table is server-only (service role, no RLS policies); the browser reads status through getPaymentStatus. Why: no user accounts, rows hold phone numbers.
+- Order alerts go to the owner's Telegram via src/lib/telegram.server.ts (chat in TELEGRAM_CHAT_ID); alert failures are logged, never thrown. Why: a Telegram outage must not block payments.

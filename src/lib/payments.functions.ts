@@ -16,6 +16,8 @@ export const startPayment = createServerFn({ method: "POST" })
       if ((count ?? 0) > 0) return { error: "This number has already used its free trial." as const };
       const { data: row, error } = await supabaseAdmin.from("payments").insert({ plan_id: plan.id, plan_name: plan.data, amount: 0, currency: "LRD", phone, status: "SUCCESS" }).select("id").single();
       if (error) throw new Error("Could not activate trial");
+      const { notifyOwner, orderMessage } = await import("./telegram.server");
+      await notifyOwner(orderMessage({ id: row.id, plan_name: plan.data, amount: 0, currency: "LRD", phone, status: "SUCCESS" }, "🆕 Free trial activated"));
       return { paymentId: row.id, redirectUrl: null };
     }
 
@@ -33,6 +35,8 @@ export const startPayment = createServerFn({ method: "POST" })
         notifUrl: `${origin}/api/public/orange-money/notify?id=${row.id}`,
       });
       await supabaseAdmin.from("payments").update({ status: "PENDING", pay_token: op.payToken, notif_token: op.notifToken }).eq("id", row.id);
+      const { notifyOwner, orderMessage } = await import("./telegram.server");
+      await notifyOwner(orderMessage({ id: row.id, plan_name: plan.data, amount: plan.amount, currency: orangeCurrency(), phone, status: "PENDING" }, "🆕 New order — awaiting payment"));
       return { paymentId: row.id, redirectUrl: op.paymentUrl };
     } catch {
       await supabaseAdmin.from("payments").update({ status: "FAILED" }).eq("id", row.id);
