@@ -8,6 +8,7 @@ import { ArrowRight, Check, ShieldCheck, Satellite, Loader2 } from "lucide-react
 import { toast } from "sonner";
 import satellites from "@/assets/satellites.jpg.asset.json";
 import { Badge } from "@/components/ui/badge";
+import { FreeTrialVerification } from "@/components/FreeTrialVerification";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -133,8 +134,10 @@ function Index() {
       </main>
 
       <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
-        <DialogContent className="sm:max-w-md">
-          {selected && (
+        <DialogContent className={selected?.amount === 0 ? "border-space bg-space p-0 sm:max-w-md [&>button]:z-10 [&>button]:text-space-foreground/70 [&>button]:hover:text-space-foreground" : "sm:max-w-md"}>
+          {selected && (selected.amount === 0 ? (
+            <FreeTrialVerification key={selected.id} phone={phone} onPhoneChange={setPhone} />
+          ) : (
             <>
               <DialogHeader>
                 <Badge className="w-fit bg-brand text-brand-foreground">{selected.tag}</Badge>
@@ -171,13 +174,13 @@ function Index() {
                 className="w-full bg-brand text-brand-foreground hover:bg-brand/90"
               >
                 {paying && <Loader2 className="h-4 w-4 animate-spin" />}
-                {selected.amount === 0 ? "Activate free trial" : `Pay ${priceLabel(selected.amount)} with Orange Money`}
+                {`Pay ${priceLabel(selected.amount)} with Orange Money`}
               </Button>
               <p className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
                 <ShieldCheck className="h-3.5 w-3.5" /> Secure payment — we never see your PIN
               </p>
             </>
-          )}
+          ))}
         </DialogContent>
       </Dialog>
     </div>
