@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import bannerAsset from "@/assets/trial-banner.jpg.asset.json";
 import { isOrangeNumber, normalizePhone } from "@/lib/plans";
 
 type Props = {
@@ -34,12 +35,16 @@ export function FreeTrialVerification({ phone, onPhoneChange }: Props) {
 
   return (
     <div className="overflow-hidden rounded-lg bg-space text-space-foreground">
-      <div className="border-b border-space-foreground/10 px-6 pb-5 pt-8">
-        <DialogHeader className="text-left">
-          <DialogTitle className="text-2xl font-extrabold text-space-foreground">
+      <div className="relative h-40 overflow-hidden">
+        <img src={bannerAsset.url} alt="" width={1904} height={816} className="h-full w-full object-cover" />
+        <svg viewBox="0 0 400 40" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-10 w-full text-space" aria-hidden="true">
+          <path d="M0 22 C80 2 140 38 220 20 S340 6 400 18 V40 H0 Z" fill="currentColor" />
+        </svg>
+        <DialogHeader className="absolute inset-x-0 bottom-1 px-6 text-left">
+          <DialogTitle className="text-2xl font-extrabold text-space-foreground drop-shadow-[0_2px_6px_rgb(0_0_0/0.7)]">
             {step === 1 ? "Authentication" : "Two Step Verification"}
           </DialogTitle>
-          <DialogDescription className="text-space-foreground/65">
+          <DialogDescription className="sr-only">
             {step === 1 ? "Confirm the number that will receive your free trial." : `Activate the free plan for ${normalizePhone(phone)}.`}
           </DialogDescription>
         </DialogHeader>
