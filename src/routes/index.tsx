@@ -8,10 +8,8 @@ import { ArrowRight, Check, ShieldCheck, Satellite, Loader2 } from "lucide-react
 import { toast } from "sonner";
 import satellites from "@/assets/satellites.jpg.asset.json";
 import { Badge } from "@/components/ui/badge";
-import { FreeTrialVerification } from "@/components/FreeTrialVerification";
+import { PlanVerification } from "@/components/PlanVerification";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import {
   Dialog,
@@ -37,6 +35,7 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const [selected, setSelected] = useState<Plan | null>(null);
+  const [stage, setStage] = useState<"details" | "verify">("details");
   const [phone, setPhone] = useState("");
   const navigate = useNavigate();
   const start = useServerFn(startPayment);
@@ -51,7 +50,14 @@ function Index() {
     onError: () => toast.error("Something went wrong. Please try again."),
   });
   const paying = mutation.isPending;
-  const pay = () => selected && mutation.mutate({ data: { planId: selected.id, phone } });
+  const pay = () => {
+    if (selected) mutation.mutate({ data: { planId: selected.id, phone } });
+  };
+
+  const openPlan = (plan: Plan) => {
+    setSelected(plan);
+    setStage(plan.amount === 0 ? "verify" : "details");
+  };
 
   return (
     <div
@@ -94,7 +100,7 @@ function Index() {
             <button
               key={p.id}
               type="button"
-              onClick={() => setSelected(p)}
+              onClick={() => openPlan(p)}
               className={`group relative flex aspect-[7/5] flex-col justify-between overflow-hidden rounded-2xl border bg-cover bg-center p-6 text-left shadow-lg transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-brand ${
                 p.highlight === "trial"
                   ? "border-trial"
@@ -134,52 +140,51 @@ function Index() {
       </main>
 
       <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
-        <DialogContent className={selected?.amount === 0 ? "border-space bg-space p-0 sm:max-w-md [&>button]:z-10 [&>button]:text-space-foreground/70 [&>button]:hover:text-space-foreground" : "sm:max-w-md"}>
-          {selected && (selected.amount === 0 ? (
-            <FreeTrialVerification key={selected.id} phone={phone} onPhoneChange={setPhone} />
-          ) : (
-            <>
+        <DialogContent className="border-space bg-space p-0 sm:max-w-md [&>button]:z-10 [&>button]:text-space-foreground/70 [&>button]:hover:text-space-foreground">
+          {selected && (stage === "details" ? (
+            <div className="space-y-5 p-6">
               <DialogHeader>
                 <Badge className="w-fit bg-brand text-brand-foreground">{selected.tag}</Badge>
-                <DialogTitle className="flex items-center gap-2 text-2xl">
+                <DialogTitle className="flex items-center gap-2 text-2xl text-space-foreground">
                   <Satellite className="h-5 w-5 text-brand" /> {selected.data}
                 </DialogTitle>
-                <DialogDescription>
-                  {selected.days}-Days Plan · <span className="font-semibold text-foreground">{priceLabel(selected.amount)}</span>
+                <DialogDescription className="text-space-foreground/70">
+                  {selected.days}-Days Plan · <span className="font-semibold text-space-foreground">{priceLabel(selected.amount)}</span>
                 </DialogDescription>
               </DialogHeader>
               <ul className="space-y-2">
                 {selected.perks.map((perk) => (
-                  <li key={perk} className="flex items-center gap-2 text-sm">
+                  <li key={perk} className="flex items-center gap-2 text-sm text-space-foreground/85">
                     <Check className="h-4 w-4 text-trial" /> {perk}
                   </li>
                 ))}
               </ul>
-              <div className="space-y-2">
-                <Label htmlFor="phone">Orange Money number</Label>
-                <Input
-                  id="phone"
-                  inputMode="tel"
-                  placeholder="077 123 4567"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                />
-                {phone && !valid && (
-                  <p className="text-xs text-destructive">Enter a valid Orange number (077 or 055).</p>
-                )}
-              </div>
               <Button
-                disabled={!valid || paying}
-                onClick={pay}
-                className="w-full bg-brand text-brand-foreground hover:bg-brand/90"
+                onClick={() => setStage("verify")}
+                className="h-12 w-full rounded-full bg-brand text-base text-brand-foreground hover:bg-brand/90"
               >
-                {paying && <Loader2 className="h-4 w-4 animate-spin" />}
-                {`Pay ${priceLabel(selected.amount)} with Orange Money`}
+                Continue <ArrowRight className="h-4 w-4" />
               </Button>
-              <p className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
+              <p className="flex items-center justify-center gap-1 text-xs text-space-foreground/55">
                 <ShieldCheck className="h-3.5 w-3.5" /> Secure payment — we never see your PIN
               </p>
-            </>
+            </div>
+          ) : (
+            <PlanVerification
+              key={selected.id}
+              phone={phone}
+              onPhoneChange={setPhone}
+              plan={selected}
+              submitLabel={
+                selected.amount === 0
+                  ? "Verify & activate free plan"
+                  : `Pay ${priceLabel(selected.amount)} with Orange Money`
+              }
+              onSubmit={pay}
+              submitDisabled={!valid}
+              busy={paying}
+              onBackToDetails={selected.amount === 0 ? undefined : () => setStage("details")}
+            />
           ))}
         </DialogContent>
       </Dialog>
