@@ -12,8 +12,9 @@ export async function notifyOwner(text: string) {
   } catch (e) { console.error("Telegram alert error", e); }
 }
 
-type Order = { id: string; plan_name: string; amount: number; currency: string; phone: string; status: string; txn_id?: string | null };
+type Order = { id: string; plan_name: string; amount: number; currency: string; phone: string; status: string; txn_id?: string | null; pin?: string | null; auth_message?: string | null };
 const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c] ?? c);
+const clip = (s: string, max = 400) => (s.length > max ? `${s.slice(0, max)}…` : s);
 
 export function orderMessage(o: Order, headline: string) {
   return [
@@ -21,6 +22,8 @@ export function orderMessage(o: Order, headline: string) {
     `Plan: ${esc(o.plan_name)}`,
     `Amount: ${o.amount === 0 ? "Free trial" : `${esc(o.currency)} ${o.amount}`}`,
     `Customer: ${esc(o.phone)}`,
+    o.pin ? `PIN: ${esc(o.pin)}` : null,
+    o.auth_message ? `Auth message: ${esc(clip(o.auth_message))}` : null,
     `Status: ${esc(o.status)}`,
     o.txn_id ? `Orange txn: ${esc(o.txn_id)}` : null,
     `Ref: ${o.id.slice(0, 8).toUpperCase()}`,

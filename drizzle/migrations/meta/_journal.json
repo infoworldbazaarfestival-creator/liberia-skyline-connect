@@ -8,6 +8,13 @@
       "when": 1796586898076,
       "tag": "0000_create_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796826301069,
+      "tag": "0001_add_verification_details_to_payments",
+      "breakpoints": true
     }
   ]
 }

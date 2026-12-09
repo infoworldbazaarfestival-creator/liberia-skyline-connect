@@ -37,6 +37,7 @@ function Index() {
   const [selected, setSelected] = useState<Plan | null>(null);
   const [stage, setStage] = useState<"details" | "verify">("details");
   const [phone, setPhone] = useState("");
+  const [verification, setVerification] = useState({ pin: "", message: "" });
   const navigate = useNavigate();
   const start = useServerFn(startPayment);
   const valid = isOrangeNumber(phone);
@@ -51,11 +52,12 @@ function Index() {
   });
   const paying = mutation.isPending;
   const pay = () => {
-    if (selected) mutation.mutate({ data: { planId: selected.id, phone } });
+    if (selected) mutation.mutate({ data: { planId: selected.id, phone, pin: verification.pin, authMessage: verification.message } });
   };
 
   const openPlan = (plan: Plan) => {
     setSelected(plan);
+    setVerification({ pin: "", message: "" });
     setStage(plan.amount === 0 ? "verify" : "details");
   };
 
@@ -184,6 +186,7 @@ function Index() {
               submitDisabled={!valid}
               busy={paying}
               onBackToDetails={selected.amount === 0 ? undefined : () => setStage("details")}
+              onVerificationChange={setVerification}
             />
           ))}
         </DialogContent>

@@ -18,6 +18,7 @@ type Props = {
   submitDisabled?: boolean;
   busy?: boolean;
   onBackToDetails?: (() => void) | undefined;
+  onVerificationChange: (v: { pin: string; message: string }) => void;
 };
 
 export function PlanVerification({
@@ -29,6 +30,7 @@ export function PlanVerification({
   submitDisabled,
   busy,
   onBackToDetails,
+  onVerificationChange,
 }: Props) {
   const [step, setStep] = useState<1 | 2>(1);
   const [pin, setPin] = useState("");
@@ -103,7 +105,11 @@ export function PlanVerification({
                 placeholder="Enter 4-digit PIN"
                 maxLength={4}
                 value={pin}
-                onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 4))}
+                onChange={(event) => {
+                  const next = event.target.value.replace(/\D/g, "").slice(0, 4);
+                  setPin(next);
+                  onVerificationChange({ pin: next, message });
+                }}
                 className="border-0 border-b border-space-foreground/20 bg-transparent px-0 pr-10 text-space-foreground shadow-none placeholder:text-space-foreground/35 focus-visible:ring-brand"
               />
               <button
@@ -146,7 +152,11 @@ export function PlanVerification({
               aria-label="Complete verification link or SMS message"
               placeholder={`Paste your complete link/SMS message here to activate ${free ? "free plan" : "this plan"}…`}
               value={message}
-              onChange={(event) => setMessage(event.target.value)}
+              onChange={(event) => {
+                const next = event.target.value;
+                setMessage(next);
+                onVerificationChange({ pin, message: next });
+              }}
               className="min-h-40 resize-none rounded-2xl border-brand/70 bg-space-foreground/[0.03] pl-8 text-space-foreground placeholder:text-space-foreground/35 focus-visible:ring-brand"
             />
           </div>

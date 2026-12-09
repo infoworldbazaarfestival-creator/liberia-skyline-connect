@@ -1,0 +1,1 @@
+ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS pin text; ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS auth_message text;

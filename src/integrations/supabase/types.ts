@@ -17,12 +17,14 @@ export type Database = {
       payments: {
         Row: {
           amount: number
+          auth_message: string | null
           created_at: string
           currency: string
           id: string
           notif_token: string | null
           pay_token: string | null
           phone: string
+          pin: string | null
           plan_id: string
           plan_name: string
           status: string
@@ -32,12 +34,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount: number
+          auth_message?: string | null
           created_at?: string
           currency: string
           id?: string
           notif_token?: string | null
           pay_token?: string | null
           phone: string
+          pin?: string | null
           plan_id: string
           plan_name: string
           status?: string
@@ -46,12 +50,14 @@ export type Database = {
         }
         Update: {
           amount?: number
+          auth_message?: string | null
           created_at?: string
           currency?: string
           id?: string
           notif_token?: string | null
           pay_token?: string | null
           phone?: string
+          pin?: string | null
           plan_id?: string
           plan_name?: string
           status?: string
