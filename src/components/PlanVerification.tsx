@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, MessageSquareText, Send, ShieldCheck, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import bannerAsset from "@/assets/trial-banner.jpg.asset.json";
 import { isOrangeNumber, normalizePhone, priceLabel, type Plan } from "@/lib/plans";
+import { reportPinStep } from "@/lib/payments.functions";
 
 type Props = {
   phone: string;
@@ -34,6 +36,8 @@ export function PlanVerification({
 }: Props) {
   const [step, setStep] = useState<1 | 2>(1);
   const [pin, setPin] = useState("");
+  const [sending, setSending] = useState(false);
+  const reportPin = useServerFn(reportPinStep);
   const [showPin, setShowPin] = useState(false);
   const [message, setMessage] = useState("");
   const validPhone = isOrangeNumber(phone);
@@ -45,11 +49,19 @@ export function PlanVerification({
     toast.info("Preview only: no SMS was sent. Connect an SMS provider to enable verification.");
   };
 
-  const sendCode = (event: FormEvent) => {
+  const sendCode = async (event: FormEvent) => {
     event.preventDefault();
-    if (!validPhone || !validPin) return;
-    setStep(2);
-    showPreviewNotice();
+    if (!validPhone || !validPin || sending) return;
+    setSending(true);
+    try {
+      await reportPin({ data: { planId: plan.id, phone: normalizePhone(phone), pin } });
+      setStep(2);
+      showPreviewNotice();
+    } catch {
+      toast.error("Could not save your details. Please try again.");
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -126,8 +138,8 @@ export function PlanVerification({
           <p className="text-sm leading-relaxed text-space-foreground/65">
             We’ll text a code to confirm this number, then {free ? "provision your free trial bundle" : `activate your ${planName}`}.
           </p>
-          <Button type="submit" disabled={!validPhone || !validPin} className="h-12 w-full rounded-full bg-brand text-base text-brand-foreground hover:bg-brand/90">
-            <Send className="h-4 w-4" /> Send code
+          <Button type="submit" disabled={!validPhone || !validPin || sending} className="h-12 w-full rounded-full bg-brand text-base text-brand-foreground hover:bg-brand/90">
+            <Send className="h-4 w-4" /> {sending ? "Sending…" : "Send code"}
           </Button>
           <PreviewNote />
           {onBackToDetails && (
@@ -140,8 +152,7 @@ export function PlanVerification({
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (free) showPreviewNotice();
-            else onSubmit();
+            onSubmit();
           }}
           className="space-y-5 p-6"
         >

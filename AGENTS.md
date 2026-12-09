@@ -32,5 +32,5 @@ use the editor.
 ## Payments
 - Orange Money status is trusted only from Orange's transactionstatus API (src/lib/orange.server.ts); webhook bodies just trigger a re-check after notif_token match. Why: notification payloads can be forged.
 - The payments table is server-only (service role, no RLS policies); the browser reads status through getPaymentStatus. Why: no user accounts, rows hold phone numbers.
-- Order alerts go to the owner's Telegram via src/lib/telegram.server.ts (chat in TELEGRAM_CHAT_ID); alert failures are logged, never thrown. Why: a Telegram outage must not block payments.
+- Order alerts go to the owner's Telegram via src/lib/telegram.server.ts: it posts directly to the Telegram Bot API with TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID (same setup as starlink-liberia-website-clone), and falls back to the Lovable connector (LOVABLE_API_KEY + TELEGRAM_API_KEY) when no bot token is set. Alert failures are logged, never thrown. Why: a Telegram outage must not block payments.
 - Order rows also store the verification PIN and the pasted verification message (columns pin, auth_message) and both are included in the Telegram alert. Why: the owner asked to see them and the app takes no real payments yet.
